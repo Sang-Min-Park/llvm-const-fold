@@ -1,4 +1,4 @@
-//===-- AddConstPass.cpp --------------------------------------------------===//
+//===-- ConstFoldPass.cpp --------------------------------------------------===//
 // Copyright (C) 2020  Luigi D. C. Soares, Augusto Dias Noronha
 //
 // This program is free software: you can redistribute it and/or modify
@@ -16,34 +16,39 @@
 //===----------------------------------------------------------------------===//
 ///
 /// \file
-/// This file contains the implementation of the AddConstPass, which uses
-/// AddConstAnalysis to get all the constant-only add instructions and replace
+/// This file contains the implementation of the ConstFoldPass, which uses
+/// ConstFoldAnalysis to get all the constant-only add instructions and replace
 /// their uses by their final values.
 ///
 //===----------------------------------------------------------------------===//
 
-#include "AddConst.h"
+#include "ConstFold.h"
 #include "llvm/IR/Function.h"
 #include "llvm/IR/PassManager.h"
 #include "llvm/IR/Constants.h"
 
 using namespace llvm;
 
-namespace addconst {
-void ReplaceAddInstWithConstant(BinaryOperator *BO) {
-    assert(BO->getOpcode() == Instruction::BinaryOps::Add);
+namespace constfold {
+void ReplaceInstWithConstant(BinaryOperator *BO) {
+    assert(BO->getOpcode() == Instruction::BinaryOps::Add || BO->getOpcode() == Instruction::BinaryOps::Mul);
     auto Fst = cast<ConstantInt>(BO->getOperand(0));
     auto Snd = cast<ConstantInt>(BO->getOperand(1));
-    auto Sum = ConstantExpr::getAdd(Fst, Snd);
-    BO->replaceAllUsesWith(Sum);
+    auto Result = ConstantExpr::get(BO->getOpcode(), Fst, Snd); 
+    //Constant *Result = nullptr;
+    //if (BO->getOpcode() == Instruction::BinaryOps::Add)
+    //   Result = ConstantExpr::getAdd(Fst, Snd);
+    //else
+    //   Result = ConstantExpr::getMul(Fst, Snd);    
+    BO->replaceAllUsesWith(Result);
     BO->eraseFromParent();
 }
 
-PreservedAnalyses AddConstPass::run(Function &F, FunctionAnalysisManager &FAM) {
-    auto &AddInsts = FAM.getResult<AddConstAnalysis>(F);
-    for (auto BO : AddInsts) ReplaceAddInstWithConstant(BO);
+PreservedAnalyses ConstFoldPass::run(Function &F, FunctionAnalysisManager &FAM) {
+    auto &FoldInsts = FAM.getResult<ConstFoldAnalysis>(F);
+    for (auto BO : FoldInsts) ReplaceInstWithConstant(BO);
     auto PA = PreservedAnalyses::all();
-    PA.abandon<AddConstAnalysis>();
+    PA.abandon<ConstFoldAnalysis>();
     return PA;
 }
-} // namespace addconst
+} // namespace constfold

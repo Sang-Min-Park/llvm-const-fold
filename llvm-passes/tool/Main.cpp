@@ -21,7 +21,7 @@
 ///
 //===----------------------------------------------------------------------===//
 
-#include "AddConst.h"
+#include "ConstFold.h"
 #include "llvm/IRReader/IRReader.h"
 #include "llvm/Passes/PassBuilder.h"
 #include "llvm/Support/CommandLine.h"
@@ -34,25 +34,25 @@
 using namespace llvm;
 
 /// A category for the options specified for this tool.
-static cl::OptionCategory AddConstCategory("addconst pass options");
+static cl::OptionCategory ConstFoldCategory("constfold pass options");
 
 /// A required argument that specifies the module that will be transformed.
 static cl::opt<std::string> InputModule(cl::Positional,
                                         cl::desc("<Input module>"),
                                         cl::value_desc("bitcode filename"),
                                         cl::init(""), cl::Required,
-                                        cl::cat(AddConstCategory));
+                                        cl::cat(ConstFoldCategory));
 
 /// An optional argument that specifies the name of the output file.
 static cl::opt<std::string> OutputModule("o", cl::Positional,
                                          cl::desc("<Output module>"),
                                          cl::value_desc("bitcode filename"),
                                          cl::init("out.ll"),
-                                         cl::cat(AddConstCategory));
+                                         cl::cat(ConstFoldCategory));
 
 int main(int Argc, char **Argv) {
     // Hide all options apart from the ones specific to this tool.
-    cl::HideUnrelatedOptions(AddConstCategory);
+    cl::HideUnrelatedOptions(ConstFoldCategory);
 
     // Parse the command-line options that should be passed to the invariant
     // pass.
@@ -74,15 +74,15 @@ int main(int Argc, char **Argv) {
         return -1;
     }
 
-    // Create a FunctionPassManager and add the AddConstPass to it:
-    addconst::AddConstPass Pass;
+    // Create a FunctionPassManager and add the ConstFoldPass to it:
+    constfold::ConstFoldPass Pass;
     FunctionPassManager FPM;
     FPM.addPass(std::move(Pass));
     
 
-    // Create a FunctionAnalysisManager and add the AddConstAnalysis to it:
+    // Create a FunctionAnalysisManager and add the ConstFoldAnalysis to it:
     FunctionAnalysisManager FAM;
-    FAM.registerPass([&] { return addconst::AddConstAnalysis(); });
+    FAM.registerPass([&] { return constfold::ConstFoldAnalysis(); });
 
     // Register the module analyses:
     PassBuilder PB;

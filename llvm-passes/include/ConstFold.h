@@ -1,4 +1,4 @@
-//===-- AddConst.h ----------------------------------------------*- C++ -*-===//
+//===-- ConstFold.h ----------------------------------------------*- C++ -*-===//
 // Copyright (C) 2020  Luigi D. C. Soares, Augusto Dias Noronha
 //
 // This program is free software: you can redistribute it and/or modify
@@ -21,16 +21,16 @@
 ///
 //===----------------------------------------------------------------------===//
 
-#ifndef ADD_CONST_H
-#define ADD_CONST_H
+#ifndef CONST_FOLD_H
+#define CONST_FOLD_H
 
 #include "llvm/IR/InstrTypes.h"
 #include "llvm/IR/PassManager.h"
 
-namespace addconst {
+namespace constfold {
 /// An analysis that traverses a function and collects all the "add"
 /// instructions with constant operands.
-struct AddConstAnalysis : public llvm::AnalysisInfoMixin<AddConstAnalysis> {
+struct ConstFoldAnalysis : public llvm::AnalysisInfoMixin<ConstFoldAnalysis> {
     /// Result of the analysis: a list of instructions of type
     /// "BinaryOperator", opcode "add" and constant operands.
     using Result = llvm::SmallVector<llvm::BinaryOperator *, 0>;
@@ -46,10 +46,10 @@ struct AddConstAnalysis : public llvm::AnalysisInfoMixin<AddConstAnalysis> {
 
 /// A wrapper around AddAnalysis to be used with "opt -passes=" to print the
 /// collected add instructions.
-struct AddConstPrinterPass : public llvm::PassInfoMixin<AddConstPrinterPass> {
+struct ConstFoldPrinterPass : public llvm::PassInfoMixin<ConstFoldPrinterPass> {
     /// Takes a ostream \p OS and constructs an instance of the
     // AddPrinterClass.
-    explicit AddConstPrinterPass(llvm::raw_ostream &OS) : OS(OS) {}
+    explicit ConstFoldPrinterPass(llvm::raw_ostream &OS) : OS(OS) {}
     /// Run the AddAnalysis on function \p F and prints its result.
     ///
     /// \returns llvm::PreservedAnalyses::all(), since nothing changed.
@@ -62,16 +62,16 @@ struct AddConstPrinterPass : public llvm::PassInfoMixin<AddConstPrinterPass> {
 
 /// A transformation pass that evaluates all constant-only add instructions
 /// and replaces their uses by the computed constant.
-struct AddConstPass : public llvm::PassInfoMixin<AddConstPass> {
-    /// Gets the result of AddConstAnalysis for the function \p F and uses it
+struct ConstFoldPass : public llvm::PassInfoMixin<ConstFoldPass> {
+    /// Gets the result of ConstFoldAnalysis for the function \p F and uses it
     /// to replace the uses of the collected add instructions by their final
     /// value.
     ///
     /// \returns set of preserved analyses (all of them, except for
-    /// AddConstAnalysis).
+    /// ConstFoldAnalysis).
     llvm::PreservedAnalyses run(llvm::Function &F,
                                 llvm::FunctionAnalysisManager &FAM);
 };
-} // namespace addconst
+} // namespace constfold
 
 #endif

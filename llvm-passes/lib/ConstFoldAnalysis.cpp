@@ -1,4 +1,4 @@
-//===-- AddConstAnalysis.cpp ----------------------------------------------===//
+//===-- ConstFoldAnalysis.cpp ----------------------------------------------===//
 // Copyright (C) 2020  Luigi D. C. Soares, Augusto Dias Noronha
 //
 // This program is free software: you can redistribute it and/or modify
@@ -16,17 +16,17 @@
 //===----------------------------------------------------------------------===//
 ///
 /// \file
-/// This file contains the implementation of the AddConstAnalysis pass as well
-/// as the AddConstPrinterPass.
+/// This file contains the implementation of the ConstFoldAnalysis pass as well
+/// as the ConstFoldPrinterPass.
 //===----------------------------------------------------------------------===//
 
-#include "AddConst.h"
+#include "ConstFold.h"
 #include "llvm/IR/Constants.h"
 #include "llvm/Support/Casting.h"
 
 using namespace llvm;
 
-namespace addconst {
+namespace constfold {
 /// Takes an instruction and checks whether its operands are constant or not.
 ///
 /// \returns true if all operands are constant; otherwise, returns false.
@@ -40,34 +40,34 @@ bool isConstantIntOnly(Instruction &I) {
 }
 
 // Initialize the analysis key.
-AnalysisKey AddConstAnalysis::Key;
+AnalysisKey ConstFoldAnalysis::Key;
 
-AddConstAnalysis::Result AddConstAnalysis::run(Function &F,
+ConstFoldAnalysis::Result ConstFoldAnalysis::run(Function &F,
                                                FunctionAnalysisManager &FAM) {
-    SmallVector<BinaryOperator *, 0> AddInsts;
+    SmallVector<BinaryOperator *, 0> FoldInsts;
     for (BasicBlock &BB : F) {
         for (Instruction &I : BB) {
             // First, check if "I" is an instance of BinaryOperator:
             if (!I.isBinaryOp()) continue;
             // If it is, check if its opcode is "Add":
-            if (!(I.getOpcode() == Instruction::BinaryOps::Add)) continue;
+            if ((I.getOpcode() != Instruction::BinaryOps::Add) && (I.getOpcode() != Instruction::BinaryOps::Mul)) continue;
             // Check if all operands are constant integer:
             if (!isConstantIntOnly(I)) continue;
             // If it is "Add", append it to the result vector:
-            AddInsts.push_back(&cast<BinaryOperator>(I));
+            FoldInsts.push_back(&cast<BinaryOperator>(I));
         }
     }
-    return AddInsts;
+    return FoldInsts;
 }
 
-PreservedAnalyses AddConstPrinterPass::run(Function &F,
+PreservedAnalyses ConstFoldPrinterPass::run(Function &F,
                                            FunctionAnalysisManager &FAM) {
-    auto &AddInsts = FAM.getResult<AddConstAnalysis>(F);
+    auto &FoldInsts = FAM.getResult<ConstFoldAnalysis>(F);
     OS << "=============================================\n";
     OS << "|| " << F.getName() << " ||\n";
     OS << "=============================================\n";
-    for (auto &Add : AddInsts) OS << *Add << "\n";
+    for (auto &Add : FoldInsts) OS << *Add << "\n";
     OS << "=============================================\n";
     return PreservedAnalyses::all();
 }
-} // namespace addconst
+} // namespace constfold

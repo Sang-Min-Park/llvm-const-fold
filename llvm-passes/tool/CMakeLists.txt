@@ -1,12 +1,12 @@
-add_executable(addconst
+add_executable(constfold
     Main.cpp
-    ../lib/AddConstAnalysis.cpp
-    ../lib/AddConstPass.cpp
+    ../lib/ConstFoldAnalysis.cpp
+    ../lib/ConstFoldPass.cpp
     )
 
-target_link_libraries(addconst 
+target_link_libraries(constfold 
     LLVMCore
     LLVMIRReader
     LLVMPasses
     LLVMSupport)
-target_include_directories(addconst PRIVATE "../include")
+target_include_directories(constfold PRIVATE "../include")

@@ -1,1 +1,3 @@
-.vscode/
+.vscode/llvm-passes/bar1
+llvm-passes/bar2
+llvm-passes/bar3

@@ -1,4 +1,4 @@
-//===-- AddConstPlugin.cpp ------------------------------------------------===//
+//===-- ConstFoldPlugin.cpp ------------------------------------------------===//
 // Copyright (C) 2020  Luigi D. C. Soares, Augusto Dias Noronha
 //
 // This program is free software: you can redistribute it and/or modify
@@ -18,19 +18,19 @@
 /// \file
 /// This file is the entry point for the New PM opt plugin. That is, it
 /// contains the New PM registration for all the analyses and transformations
-/// related to the AddConst plugin.
+/// related to the ConstFold plugin.
 //===----------------------------------------------------------------------===//
 //
-#include "AddConst.h"
+#include "ConstFold.h"
 #include "llvm/Passes/PassBuilder.h"
-#include "llvm/Passes/PassPlugin.h"
+#include "llvm/Plugins/PassPlugin.h"
 
 using namespace llvm;
 
 /// Takes a FunctionAnalysisManager \p FAM and uses it to register all the
 /// analyses created, so any pass can request their results.
 void registerAnalyses(FunctionAnalysisManager &FAM) {
-    FAM.registerPass([] { return addconst::AddConstAnalysis(); });
+    FAM.registerPass([] { return constfold::ConstFoldAnalysis(); });
 }
 
 /// Takes the \p Name of a transformation pass and check if it is the name of
@@ -41,37 +41,37 @@ void registerAnalyses(FunctionAnalysisManager &FAM) {
 /// otherwise, returns false.
 bool registerPipeline(StringRef Name, FunctionPassManager &FPM,
                       ArrayRef<PassBuilder::PipelineElement>) {
-    if (Name == "print<add-const>") {
-        FPM.addPass(addconst::AddConstPrinterPass(errs()));
+    if (Name == "print<const-fold>") {
+        FPM.addPass(constfold::ConstFoldPrinterPass(errs()));
         return true;
     }
 
-    if (Name == "add-const") {
-        FPM.addPass(addconst::AddConstPass());
+    if (Name == "const-fold") {
+        FPM.addPass(constfold::ConstFoldPass());
         return true;
     }
 
     return false;
 }
 
-PassPluginLibraryInfo getAddConstPluginInfo() {
-    return {LLVM_PLUGIN_API_VERSION, "AddConst", LLVM_VERSION_STRING,
+PassPluginLibraryInfo getConstFoldPluginInfo() {
+    return {LLVM_PLUGIN_API_VERSION, "ConstFold", LLVM_VERSION_STRING,
             [](PassBuilder &PB) {
-                // 1: Register the AddConstAnalysis as an analysis pass so that
+                // 1: Register the ConstFoldAnalysis as an analysis pass so that
                 // it can be requested by other passes as following:
-                // FPM.getResult<AddConstAnalysis>(F), where FPM is the
+                // FPM.getResult<ConstFoldAnalysis>(F), where FPM is the
                 // FunctionAnalysisManager and F is the Function that shall be
                 // analyzed.
                 PB.registerAnalysisRegistrationCallback(registerAnalyses);
 
-                // 2: Register the AddConstPrinterPass as "print<add-const>" so
+                // 2: Register the ConstFoldPrinterPass as "print<const-fold>" so
                 // that it can be used when specifying pass pipelines with
-                // "-passes=". Also register AddConstPass as "add-const".
+                // "-passes=". Also register ConstFoldPass as "const-fold".
                 PB.registerPipelineParsingCallback(registerPipeline);
             }};
 }
 
 // The public entry point for a pass plugin:
 extern "C" LLVM_ATTRIBUTE_WEAK PassPluginLibraryInfo llvmGetPassPluginInfo() {
-    return getAddConstPluginInfo();
+    return getConstFoldPluginInfo();
 }
